@@ -1,0 +1,45 @@
+{
+  "name": "ai-chat-learning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,green \"pnpm dev:server\" \"pnpm dev:client\"",
+    "dev:client": "vite",
+    "dev:server": "tsx watch --clear-screen=false server/index.ts",
+    "build": "vite build",
+    "start": "cross-env NODE_ENV=production tsx server/index.ts",
+    "preview": "pnpm build && pnpm start",
+    "mock": "node scripts/mock-gateway.mjs",
+    "typecheck": "vue-tsc --noEmit -p client/tsconfig.json && tsc --noEmit -p server/tsconfig.json"
+  },
+  "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "better-sqlite3": "^13.2.0",
+    "element-plus": "^2.14.9",
+    "express": "^5.3.0",
+    "mammoth": "^1.13.1",
+    "markdown-it": "^15.1.0",
+    "multer": "^2.5.0",
+    "pinia": "^4.1.0",
+    "shiki": "^4.6.1",
+    "unpdf": "^3.1.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.7.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^5.0.6",
+    "@types/markdown-it": "^14.1.2",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/tsconfig": "^0.9.1",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "3.4.1"
+  }
+}
