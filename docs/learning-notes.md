@@ -11,14 +11,6 @@
   - 见 `client/src/composables/useChatStream.ts` 的 `streamAssistant`。
   - 类比 lobehub：`packages/fetch-sse/src/fetchSSE.ts` 自己用 `fetchEventSource`（基于 fetch 的 SSE 客户端），而非浏览器原生 `EventSource`。
 - 同理，协议适配器在服务端（`shared/protocols/openai.ts` / `anthropic.ts`）把不同厂商的 SSE 归一化成同一组事件，前端只认识 `NormalizedEvent`。
-- 普通 chunked」能不能用？
-能，只要你在 body 里自己定一个消息格式——而最省事、最通用的选择恰恰就是 SSE 的 event:/data: 格式。换成 NDJSON 也完全可以，只是：
-
-要把 event: text / reasoning / usage / done / error 编码成每行的 {"type":"text",...}；
-解析器从「按空行切 + 解析 event/data」变成「按换行切 + JSON.parse」——其实我们的宽松模式 drainLoose() 已经在兼容这种形态；
-丢掉 SSE 的规范（id/retry/注释心跳 : ping）和 EventSource 兼容性；
-上游（OpenAI/Anthropic）本身就是 SSE，服务端读到的是 SSE，再转成 NDJSON 只是多一次格式转换。
-一句话：chunked 解决“传输怎么分块”，SSE 解决“消息怎么分帧”，两者缺一不可；我们现在的 text/event-stream + 没有 Content-Length 的写法，底层就是 chunked。
 
 ## 2. SSE 解析的边界情况（必须全部处理）
 
@@ -39,6 +31,23 @@
 | **HTTP 200 但 body 是乱七八糟的 HTML/文本** | 静默成功、气泡空白 | 解析器记下无法解析的片段，`finish()` 时若全程无任何内容产出则发 `error`（"上游返回了无法识别的内容：…"）；前端 `finalize` 再加一道兜底：`done` 且 text/reasoning 都为空 → 标为 `error` |
 | **不规范 SSE：每个 `data:` 行后只有单个 `\n`，事件之间没有空行** | 按 `\n\n` 切分永远切不出事件，整条流丢光 | `sse-parse.ts` 的 `drainLoose()`：遇到"以单换行结尾、内容本身是完整 JSON 或 `[DONE]` 的 data 行"就立即派发（mock 模型 `mock-loose-sse`） |
 | 非流式 JSON 用多行缩进格式化 | 单行 `data:` 拼接后 JSON 里带换行 | 服务端包成 data 时把换行压成空格（JSON 字符串之外换行不敏感）；仍无法解析时走上面的 error 兜底 |
+
+我们现在就已经在用 Transfer-Encoding: chunked
+server/lib/chat.ts 里只设置了 content-type: text/event-stream 和 cache-control，没有设 Content-Length，然后 res.write(...) 多次写入。Node 的 HTTP/1.1 实现看到「没有长度、分多次写」，就会自动加上 Transfer-Encoding: chunked。之前用 curl 测生产服务时响应头里就是：
+```text
+HTTP/1.1 200 OK
+content-type: text/event-stream; charset=utf-8
+transfer-encoding: chunked
+```
+所以「chunked」只是传输层怎么切包；「SSE」是应用层怎么表达“一条消息”。浏览器 fetch('/api/chat').body.getReader() 读的是去掉了 chunked 外壳之后的字节流，它根本不知道也不关心底下是不是 chunked。验证器（Vite 代理、Express）和 curl -N 看到的是一直有数据流式到达。
+所以「普通 chunked」能不能用？
+能，只要你在 body 里自己定一个消息格式——而最省事、最通用的选择恰恰就是 SSE 的 event:/data: 格式。换成 NDJSON 也完全可以，只是：
+- 要把 event: text / reasoning / usage / done / error 编码成每行的 {"type":"text",...}；
+- 解析器从「按空行切 + 解析 event/data」变成「按换行切 + JSON.parse」——其实我们的宽松模式 drainLoose() 已经在兼容这种形态；
+- 丢掉 SSE 的规范（id/retry/注释心跳 : ping）和 EventSource 兼容性；
+- 上游（OpenAI/Anthropic）本身就是 SSE，服务端读到的是 SSE，再转成 NDJSON 只是多一次格式转换。
+
+一句话：chunked 解决“传输怎么分块”，SSE 解决“消息怎么分帧”，两者缺一不可；我们现在的 text/event-stream + 没有 Content-Length 的写法，底层就是 chunked。
 
 验证：mock 网关 `scripts/mock-gateway.mjs` 故意把事件字节按 61 字节切块写出，并提供 `mock-crlf` 模型用 CRLF 分隔；也可用 `node` 直接对 `shared/protocols/sse-parse.ts` 逐字节喂入。
 
