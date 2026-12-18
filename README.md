@@ -5,6 +5,38 @@
 
 配套的「最佳实践 + 坑点清单」见 [docs/learning-notes.md](docs/learning-notes.md)，每条都指向本项目对应文件。
 
+> 本项目是「Vue 前端 + Express / SQLite 后端 + SSE 流式代理」的全栈应用，无法放到纯静态托管（如 GitHub Pages）上直接运行。下面用 **运行录屏 + 截图** 做静态展示，实际体验请在本地按 [快速开始](#快速开始) 启动（零成本：`pnpm mock` + `pnpm dev`）。
+
+## 效果展示
+
+### 流式输出与低延迟渲染（Mock 网关，平滑渲染）
+
+![流式输出录屏（含思考过程、Markdown 代码块与表格、TTFT / tok/s 指标）](docs/images/stream-demo.gif)
+
+### 聊天主界面（深色主题：思考过程 + Markdown 代码高亮 + 表格 + TTFT / 总耗时 / tok/s / token 用量）
+
+![聊天主界面](docs/images/chat-main.png)
+
+### 联网搜索：回答附带「参考来源」（引用归一化为 `sources` 事件）
+
+![联网搜索与参考来源](docs/images/chat-websearch.png)
+
+### 多模态：图片输入（可粘贴 / 拖拽 / 选择）
+
+![图片理解](docs/images/chat-vision.png)
+
+### 模型与 Provider 配置（OpenAI 兼容 / Anthropic 兼容；Key 只存服务端，仅回显掩码）
+
+![模型与设置对话框](docs/images/provider-dialog.png)
+
+### 管理后台：概览（P50 / P95 TTFT、吞吐、错误率）与请求日志
+
+![管理后台概览](docs/images/admin-overview.png)
+
+![管理后台请求日志](docs/images/admin-logs.png)
+
+> 以上截图与录屏均为 `pnpm mock` + `pnpm build && pnpm start` 的生产模式实拍，数据为 Mock 网关生成的演示会话，素材保存在 [docs/images/](docs/images/)。
+
 ## 架构一览
 
 ```

@@ -89,7 +89,7 @@ onMounted(() => {
   <div class="messages-wrap">
     <div ref="containerRef" class="messages-scroll" @scroll="onScroll" @wheel="onWheel">
       <div ref="contentRef" class="messages-inner">
-        <slot name="empty" />
+        <slot v-if="store.messages.length === 0" name="empty" />
         <ChatMessage
           v-for="(m, i) in store.messages"
           :key="m.id"
